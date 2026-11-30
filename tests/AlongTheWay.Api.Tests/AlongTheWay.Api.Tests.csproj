@@ -18,4 +18,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AlongTheWay.Api\AlongTheWay.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Fixtures\tesla-locations-response.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

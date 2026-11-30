@@ -5,324 +5,222 @@ namespace AlongTheWay.Core.Superchargers;
 
 public static class TeslaLocationsParser
 {
-    private static readonly string[] CategoryFields =
-        ["type", "category", "categoryName", "chargerType", "locationType", "network", "serviceType"];
-    private static readonly string[] IdFields = ["id", "locationId", "siteId", "chargerId"];
-    private static readonly string[] NameFields = ["name", "siteName", "title"];
-    private static readonly string[] StatusFields = ["isActive", "active", "status", "operationalStatus"];
-    private static readonly HashSet<string> ActiveStatuses = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "active", "available", "in service", "in_service", "online", "open", "operational"
-    };
-    private static readonly HashSet<string> InactiveStatuses = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "closed", "decommissioned", "inactive", "offline", "temporarily closed",
-        "temporarily_closed", "under construction", "under_construction"
-    };
-
     public static IReadOnlyList<Supercharger> Parse(string json)
     {
         using var document = JsonDocument.Parse(json);
+        var records = GetLocationRecords(document.RootElement);
         var stations = new List<Supercharger>();
         var providerIds = new HashSet<string>(StringComparer.Ordinal);
-        var candidateCount = 0;
+        var superchargerCount = 0;
 
-        Visit(document.RootElement, stations, providerIds, ref candidateCount);
+        foreach (var record in records.EnumerateArray())
+        {
+            if (record.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("Tesla locations data contains a non-object record.");
+            }
 
-        if (candidateCount == 0)
+            if (!TryGetProperty(record, "supercharger_function", out var function))
+            {
+                continue;
+            }
+
+            if (function.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("Tesla supercharger_function must be a JSON object.");
+            }
+
+            superchargerCount++;
+            if (!IsActive(function))
+            {
+                continue;
+            }
+
+            var providerId = GetRequiredString(record, "uuid");
+            var coordinates = GetCoordinates(record, function, providerId);
+            var name = GetName(function, record, providerId);
+            if (!TurkeyBoundary.Contains(
+                    (double)coordinates.Latitude,
+                    (double)coordinates.Longitude,
+                    name))
+            {
+                continue;
+            }
+
+            if (!providerIds.Add(providerId))
+            {
+                throw new InvalidDataException(
+                    $"Tesla's response contains duplicate Supercharger id '{providerId}'.");
+            }
+
+            stations.Add(new Supercharger(
+                providerId,
+                name,
+                null,
+                coordinates.Latitude,
+                coordinates.Longitude));
+        }
+
+        if (superchargerCount == 0)
         {
             throw new InvalidDataException(
-                "Tesla's response did not contain recognizable Supercharger location records.");
+                "Tesla's response did not contain recognizable supercharger_function records.");
         }
 
         return stations;
     }
 
-    private static void Visit(
-        JsonElement element,
-        List<Supercharger> stations,
-        HashSet<string> providerIds,
-        ref int candidateCount)
+    private static JsonElement GetLocationRecords(JsonElement root)
     {
-        if (element.ValueKind == JsonValueKind.Object)
+        if (root.ValueKind != JsonValueKind.Object ||
+            !TryGetProperty(root, "data", out var responseData) ||
+            responseData.ValueKind != JsonValueKind.Object ||
+            !TryGetProperty(responseData, "success", out var success) ||
+            success.ValueKind != JsonValueKind.True ||
+            !TryGetProperty(responseData, "data", out var records) ||
+            records.ValueKind != JsonValueKind.Array)
         {
-            if (IsSupercharger(element))
-            {
-                candidateCount++;
-                var station = ParseStation(element);
-                if (station is not null)
-                {
-                    if (!providerIds.Add(station.ProviderId))
-                    {
-                        throw new InvalidDataException(
-                            $"Tesla's response contains duplicate Supercharger id '{station.ProviderId}'.");
-                    }
-
-                    stations.Add(station);
-                }
-            }
-
-            foreach (var property in element.EnumerateObject())
-            {
-                Visit(property.Value, stations, providerIds, ref candidateCount);
-            }
+            throw new InvalidDataException(
+                "Tesla response did not match the expected { data: { success: true, data: [...] } } structure.");
         }
-        else if (element.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in element.EnumerateArray())
-            {
-                Visit(item, stations, providerIds, ref candidateCount);
-            }
-        }
+
+        return records;
     }
 
-    private static bool IsSupercharger(JsonElement element)
+    private static bool IsActive(JsonElement function)
     {
-        foreach (var field in CategoryFields)
+        var projectStatus = GetRequiredString(function, "project_status");
+        var siteStatus = GetRequiredString(function, "site_status");
+
+        if (projectStatus.Equals("Open", StringComparison.OrdinalIgnoreCase) &&
+            siteStatus.Equals("open", StringComparison.OrdinalIgnoreCase))
         {
-            if (TryGetProperty(element, field, out var value) &&
-                ContainsSupercharger(value))
-            {
-                return true;
-            }
+            return true;
         }
 
-        return false;
+        if (IsKnownInactiveStatus(projectStatus) || IsKnownInactiveStatus(siteStatus))
+        {
+            return false;
+        }
+
+        throw new InvalidDataException(
+            $"Tesla returned unrecognized Supercharger status values: project_status='{projectStatus}', site_status='{siteStatus}'.");
     }
 
-    private static bool ContainsSupercharger(JsonElement value)
+    private static bool IsKnownInactiveStatus(string status) =>
+        status.Equals("Closed", StringComparison.OrdinalIgnoreCase) ||
+        status.Equals("Coming Soon", StringComparison.OrdinalIgnoreCase) ||
+        status.Equals("Planned", StringComparison.OrdinalIgnoreCase) ||
+        status.Equals("Under Construction", StringComparison.OrdinalIgnoreCase) ||
+        status.Equals("Inactive", StringComparison.OrdinalIgnoreCase) ||
+        status.Equals("Decommissioned", StringComparison.OrdinalIgnoreCase);
+
+    private static (decimal Latitude, decimal Longitude) GetCoordinates(
+        JsonElement record,
+        JsonElement function,
+        string providerId)
     {
-        if (value.ValueKind == JsonValueKind.String)
+        var latitude = TryGetDecimal(function, "actual_latitude") ??
+            TryGetDecimal(record, "latitude");
+        var longitude = TryGetDecimal(function, "actual_longitude") ??
+            TryGetDecimal(record, "longitude");
+        if (latitude is null || longitude is null)
         {
-            return value.GetString()?.Contains("supercharger", StringComparison.OrdinalIgnoreCase) == true;
+            throw new InvalidDataException(
+                $"Active Tesla Supercharger '{providerId}' is missing valid coordinates.");
         }
 
-        if (value.ValueKind == JsonValueKind.Object)
+        if (latitude is < -90 or > 90 || longitude is < -180 or > 180)
         {
-            foreach (var property in value.EnumerateObject())
-            {
-                if ((property.Name.Equals("name", StringComparison.OrdinalIgnoreCase) ||
-                     property.Name.Equals("type", StringComparison.OrdinalIgnoreCase)) &&
-                    property.Value.ValueKind == JsonValueKind.String &&
-                    property.Value.GetString()?.Contains("supercharger", StringComparison.OrdinalIgnoreCase) == true)
-                {
-                    return true;
-                }
-            }
+            throw new InvalidDataException(
+                $"Tesla Supercharger '{providerId}' has out-of-range coordinates.");
         }
 
-        return false;
+        return (latitude.Value, longitude.Value);
     }
 
-    private static Supercharger? ParseStation(JsonElement element)
+    private static string GetName(JsonElement function, JsonElement record, string providerId)
     {
-        if (!ReadActiveState(element))
+        var functionName = TryGetString(function, "coming_soon_name");
+        if (!string.IsNullOrWhiteSpace(functionName))
+        {
+            return functionName;
+        }
+
+        var title = TryGetString(record, "title");
+        if (!string.IsNullOrWhiteSpace(title) &&
+            !title.Equals("locations", StringComparison.OrdinalIgnoreCase))
+        {
+            return title;
+        }
+
+        return $"Tesla Supercharger {providerId}";
+    }
+
+    private static string GetRequiredString(JsonElement element, string propertyName)
+    {
+        var value = TryGetString(element, propertyName);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new InvalidDataException(
+                $"Tesla Supercharger record is missing the required '{propertyName}' field.");
+        }
+
+        return value;
+    }
+
+    private static string? TryGetString(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value))
         {
             return null;
         }
 
-        var id = ReadString(element, IdFields);
-        var name = ReadString(element, NameFields);
-        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name))
-        {
-            throw new InvalidDataException("A Tesla Supercharger record is missing its stable id or name.");
-        }
-
-        var coordinates = ReadCoordinates(element);
-        if (coordinates is null)
-        {
-            throw new InvalidDataException(
-                $"Active Tesla Supercharger '{id}' is missing valid latitude/longitude coordinates.");
-        }
-
-        var (latitude, longitude) = coordinates.Value;
-        if (latitude is < -90 or > 90 || longitude is < -180 or > 180)
-        {
-            throw new InvalidDataException($"Tesla Supercharger '{id}' has out-of-range coordinates.");
-        }
-
-        return new Supercharger(id, name, ReadAddress(element), latitude, longitude);
-    }
-
-    private static bool ReadActiveState(JsonElement element)
-    {
-        foreach (var field in StatusFields)
-        {
-            if (!TryGetProperty(element, field, out var value))
-            {
-                continue;
-            }
-
-            if (value.ValueKind == JsonValueKind.True)
-            {
-                return true;
-            }
-
-            if (value.ValueKind == JsonValueKind.False)
-            {
-                return false;
-            }
-
-            if (value.ValueKind == JsonValueKind.String)
-            {
-                var status = value.GetString()?.Replace('_', ' ').Trim();
-                if (status is not null)
-                {
-                    if (ActiveStatuses.Contains(status) || ActiveStatuses.Contains(status.Replace(' ', '_')))
-                    {
-                        return true;
-                    }
-
-                    if (InactiveStatuses.Contains(status) || InactiveStatuses.Contains(status.Replace(' ', '_')))
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            throw new InvalidDataException(
-                $"Tesla Supercharger record contains an unsupported '{field}' active/status value.");
-        }
-
-        throw new InvalidDataException(
-            "Tesla Supercharger record did not include a recognized active/status field.");
-    }
-
-    private static (decimal Latitude, decimal Longitude)? ReadCoordinates(JsonElement element)
-    {
-        if (TryReadNumber(element, ["latitude", "lat"], out var latitude) &&
-            TryReadNumber(element, ["longitude", "long", "lon", "lng"], out var longitude))
-        {
-            return (latitude, longitude);
-        }
-
-        foreach (var propertyName in new[] { "location", "coordinates", "geo", "geometry" })
-        {
-            if (!TryGetProperty(element, propertyName, out var nested))
-            {
-                continue;
-            }
-
-            if (nested.ValueKind == JsonValueKind.Array && nested.GetArrayLength() >= 2 &&
-                TryReadDecimal(nested[1], out latitude) &&
-                TryReadDecimal(nested[0], out longitude))
-            {
-                return (latitude, longitude);
-            }
-
-            if (nested.ValueKind == JsonValueKind.Object)
-            {
-                var result = ReadCoordinates(nested);
-                if (result is not null)
-                {
-                    return result;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private static string? ReadAddress(JsonElement element)
-    {
-        foreach (var field in new[] { "formattedAddress", "address", "locationAddress" })
-        {
-            if (!TryGetProperty(element, field, out var value))
-            {
-                continue;
-            }
-
-            if (value.ValueKind == JsonValueKind.String)
-            {
-                return value.GetString();
-            }
-
-            if (value.ValueKind == JsonValueKind.Object)
-            {
-                var formatted = ReadString(value, ["formattedAddress", "label", "streetAddress"]);
-                if (!string.IsNullOrWhiteSpace(formatted))
-                {
-                    return formatted;
-                }
-
-                var parts = new[] { "street", "city", "state", "postalCode", "country" }
-                    .Select(part => ReadString(value, [part]))
-                    .Where(part => !string.IsNullOrWhiteSpace(part));
-                var joined = string.Join(", ", parts);
-                return joined.Length == 0 ? null : joined;
-            }
-        }
-
-        return null;
-    }
-
-    private static string? ReadString(JsonElement element, IReadOnlyList<string> fields)
-    {
-        foreach (var field in fields)
-        {
-            if (!TryGetProperty(element, field, out var value))
-            {
-                continue;
-            }
-
-            if (value.ValueKind == JsonValueKind.String)
-            {
-                return value.GetString();
-            }
-
-            if (value.ValueKind == JsonValueKind.Number)
-            {
-                return value.ToString();
-            }
-        }
-
-        return null;
-    }
-
-    private static bool TryReadNumber(
-        JsonElement element,
-        IReadOnlyList<string> fields,
-        out decimal result)
-    {
-        foreach (var field in fields)
-        {
-            if (TryGetProperty(element, field, out var value) && TryReadDecimal(value, out result))
-            {
-                return true;
-            }
-        }
-
-        result = default;
-        return false;
-    }
-
-    private static bool TryReadDecimal(JsonElement value, out decimal result)
-    {
-        if (value.ValueKind == JsonValueKind.Number)
-        {
-            return value.TryGetDecimal(out result);
-        }
-
         if (value.ValueKind == JsonValueKind.String)
         {
-            return decimal.TryParse(
+            return value.GetString();
+        }
+
+        if (value.ValueKind == JsonValueKind.Number)
+        {
+            return value.ToString();
+        }
+
+        return null;
+    }
+
+    private static decimal? TryGetDecimal(JsonElement element, string propertyName)
+    {
+        if (!TryGetProperty(element, propertyName, out var value))
+        {
+            return null;
+        }
+
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number))
+        {
+            return number;
+        }
+
+        if (value.ValueKind == JsonValueKind.String &&
+            decimal.TryParse(
                 value.GetString(),
                 NumberStyles.Float,
                 CultureInfo.InvariantCulture,
-                out result);
+                out number))
+        {
+            return number;
         }
 
-        result = default;
-        return false;
+        return null;
     }
 
-    private static bool TryGetProperty(JsonElement element, string name, out JsonElement value)
+    private static bool TryGetProperty(JsonElement element, string propertyName, out JsonElement value)
     {
         if (element.ValueKind == JsonValueKind.Object)
         {
             foreach (var property in element.EnumerateObject())
             {
-                if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                if (property.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase))
                 {
                     value = property.Value;
                     return true;

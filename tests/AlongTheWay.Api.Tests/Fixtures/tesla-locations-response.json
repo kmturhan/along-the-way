@@ -1,0 +1,619 @@
+{
+  "data": {
+    "success": true,
+    "data": [
+      {
+        "uuid": "13179509",
+        "latitude": 36.834031,
+        "longitude": 30.59604,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "36.834031",
+          "actual_longitude": "30.59604",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Antalya, TR"
+        }
+      },
+      {
+        "uuid": "13179546",
+        "latitude": 38.927798,
+        "longitude": 27.703213,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "38.927798",
+          "actual_longitude": "27.703213",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": null
+        }
+      },
+      {
+        "uuid": "13179549",
+        "latitude": 39.949602,
+        "longitude": 32.832974,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.949602",
+          "actual_longitude": "32.832974",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Ankara"
+        }
+      },
+      {
+        "uuid": "13179571",
+        "latitude": 38.67086,
+        "longitude": 29.42425,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "38.67086",
+          "actual_longitude": "29.42425",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Uşak, Uşak"
+        }
+      },
+      {
+        "uuid": "13179574",
+        "latitude": 41.680335,
+        "longitude": 26.582226,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.680335",
+          "actual_longitude": "26.582226",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Edirne"
+        }
+      },
+      {
+        "uuid": "13179576",
+        "latitude": 41.224888,
+        "longitude": 36.430659,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.224888",
+          "actual_longitude": "36.430659",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Samsun, Samsun"
+        }
+      },
+      {
+        "uuid": "13179580",
+        "latitude": 40.389149,
+        "longitude": 29.139756,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.389149",
+          "actual_longitude": "29.139756",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Gemlik, Turkey"
+        }
+      },
+      {
+        "uuid": "13179584",
+        "latitude": 41.026446,
+        "longitude": 29.127649,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.026446",
+          "actual_longitude": "29.127649",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Ümraniye İstanbul, Turkey"
+        }
+      },
+      {
+        "uuid": "13179586",
+        "latitude": 39.90952,
+        "longitude": 32.777347,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.90952",
+          "actual_longitude": "32.777347",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Cankaya Ankara, Turkiye"
+        }
+      },
+      {
+        "uuid": "13179588",
+        "latitude": 40.874364,
+        "longitude": 26.641996,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.874364",
+          "actual_longitude": "26.641996",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Kesan, Türkiye"
+        }
+      },
+      {
+        "uuid": "13179590",
+        "latitude": 40.754984,
+        "longitude": 29.947004,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.754984",
+          "actual_longitude": "29.947004",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Kocaeli, Kocaeli"
+        }
+      },
+      {
+        "uuid": "13179821",
+        "latitude": 41.010329,
+        "longitude": 39.719706,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.010329",
+          "actual_longitude": "39.719706",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "0",
+          "coming_soon_name": "Trabzon, TRABZON"
+        }
+      },
+      {
+        "uuid": "13180459",
+        "latitude": 41.066825,
+        "longitude": 29.017095,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.066825",
+          "actual_longitude": "29.017095",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Istanbul, Turkey"
+        }
+      },
+      {
+        "uuid": "13182212",
+        "latitude": 38.791777,
+        "longitude": 30.453879,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "38.791777",
+          "actual_longitude": "30.453879",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Afyonkarahisar, Afyonkarahisar"
+        }
+      },
+      {
+        "uuid": "13189871",
+        "latitude": 39.358751,
+        "longitude": 30.056332,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.358751",
+          "actual_longitude": "30.056332",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Kutahya, Turkiye"
+        }
+      },
+      {
+        "uuid": "13189878",
+        "latitude": 40.906605,
+        "longitude": 33.645097,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.906605",
+          "actual_longitude": "33.645097",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Ilgaz Çankırı, Turkey"
+        }
+      },
+      {
+        "uuid": "13189881",
+        "latitude": 38.93026,
+        "longitude": 27.703566,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "38.93026",
+          "actual_longitude": "27.703566",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": null
+        }
+      },
+      {
+        "uuid": "13189885",
+        "latitude": 40.389786,
+        "longitude": 29.141641,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.389786",
+          "actual_longitude": "29.141641",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Gemlik, Turkey"
+        }
+      },
+      {
+        "uuid": "13189896",
+        "latitude": 38.755028,
+        "longitude": 30.556186,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "38.755028",
+          "actual_longitude": "30.556186",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Guvenevler, Afyonkarahisar"
+        }
+      },
+      {
+        "uuid": "13189898",
+        "latitude": 40.773886,
+        "longitude": 29.873004,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.773886",
+          "actual_longitude": "29.873004",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "0",
+          "coming_soon_name": "Kocaeli, Kocaeli"
+        }
+      },
+      {
+        "uuid": "13189902",
+        "latitude": 39.8832424,
+        "longitude": 32.8086007,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.8832424",
+          "actual_longitude": "32.8086007",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Ankara, ANKARA"
+        }
+      },
+      {
+        "uuid": "13189904",
+        "latitude": 40.724016,
+        "longitude": 31.464799,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.724016",
+          "actual_longitude": "31.464799",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Bolu"
+        }
+      },
+      {
+        "uuid": "13189941",
+        "latitude": 36.892899,
+        "longitude": 30.704637,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "36.892899",
+          "actual_longitude": "30.704637",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Mark Antalya, Turkey"
+        }
+      },
+      {
+        "uuid": "13190091",
+        "latitude": 40.868866,
+        "longitude": 35.496646,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.868866",
+          "actual_longitude": "35.496646",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Amasya, TR"
+        }
+      },
+      {
+        "uuid": "13190179",
+        "latitude": 41.019946,
+        "longitude": 28.628059,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.019946",
+          "actual_longitude": "28.628059",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Beylikdüzü İstanbul, Turkey"
+        }
+      },
+      {
+        "uuid": "13194226",
+        "latitude": 39.756488,
+        "longitude": 27.960007,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.756488",
+          "actual_longitude": "27.960007",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Balıkesir Kuzey, Turkey"
+        }
+      },
+      {
+        "uuid": "13200002",
+        "latitude": 37.90997,
+        "longitude": 30.31218,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "37.90997",
+          "actual_longitude": "30.31218",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Isparta, Isparta"
+        }
+      },
+      {
+        "uuid": "13200004",
+        "latitude": 39.44495,
+        "longitude": 31.568717,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.44495",
+          "actual_longitude": "31.568717",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Eskişehir, Eskişehir"
+        }
+      },
+      {
+        "uuid": "13200008",
+        "latitude": 39.7578,
+        "longitude": 27.96306,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.7578",
+          "actual_longitude": "27.96306",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Balıkesir Kuzey, Turkey"
+        }
+      },
+      {
+        "uuid": "13200023",
+        "latitude": 40.988877,
+        "longitude": 27.577218,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.988877",
+          "actual_longitude": "27.577218",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Tekirdag, Turkiye"
+        }
+      },
+      {
+        "uuid": "13200029",
+        "latitude": 40.987978,
+        "longitude": 29.19538,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "40.987978",
+          "actual_longitude": "29.19538",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Samandira Istanbul North Bound , Turkiye"
+        }
+      },
+      {
+        "uuid": "13200032",
+        "latitude": 37.798465,
+        "longitude": 27.46963,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "37.798465",
+          "actual_longitude": "27.46963",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Soke Aydin, Turkiye"
+        }
+      },
+      {
+        "uuid": "13202444",
+        "latitude": 37.819646,
+        "longitude": 29.056516,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "37.819646",
+          "actual_longitude": "29.056516",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Merkezefendi Denizli, Turkey"
+        }
+      },
+      {
+        "uuid": "13203858",
+        "latitude": 41.003283,
+        "longitude": 29.070736,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.003283",
+          "actual_longitude": "29.070736",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Istanbul Asia"
+        }
+      },
+      {
+        "uuid": "test-georgia-outside-turkey",
+        "latitude": 41.715,
+        "longitude": 44.78,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "41.715",
+          "actual_longitude": "44.78",
+          "project_status": "Open",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Tbilisi, Georgia"
+        }
+      },
+      {
+        "uuid": "test-coming-soon-turkey",
+        "latitude": 39.9,
+        "longitude": 32.8,
+        "title": "locations",
+        "location_type": [
+          "party"
+        ],
+        "supercharger_function": {
+          "actual_latitude": "39.9",
+          "actual_longitude": "32.8",
+          "project_status": "Coming Soon",
+          "site_status": "open",
+          "show_on_find_us": "1",
+          "coming_soon_name": "Ankara, TR"
+        }
+      }
+    ]
+  }
+}

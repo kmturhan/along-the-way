@@ -4,4 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Superchargers\Boundaries\turkey-admin0.geojson" />
+  </ItemGroup>
 </Project>

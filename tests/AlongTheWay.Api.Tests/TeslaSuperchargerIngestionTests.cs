@@ -19,45 +19,22 @@ public sealed class TeslaSuperchargerIngestionTests
     }
 
     [Fact]
-    public void Parser_returns_only_active_superchargers()
+    public void Parser_returns_all_34_active_Turkey_superchargers_and_excludes_other_countries()
     {
-        const string payload = """
-            {
-              "results": [
-                {
-                  "id": 101,
-                  "type": "Supercharger",
-                  "name": "Ankara",
-                  "status": "OPEN",
-                  "location": { "lat": 39.9, "lng": 32.8 },
-                  "address": { "city": "Ankara", "country": "TR" }
-                },
-                {
-                  "id": "closed-site",
-                  "category": "Tesla Supercharger",
-                  "name": "Closed site",
-                  "isActive": false,
-                  "location": { "latitude": 40.0, "longitude": 33.0 }
-                },
-                {
-                  "id": "service-center",
-                  "type": "Service Center",
-                  "name": "Service center",
-                  "status": "OPEN",
-                  "location": { "lat": 39.0, "lng": 32.0 }
-                }
-              ]
-            }
-            """;
+        var fullResponsePath = Environment.GetEnvironmentVariable("ALONGTHEWAY_TESLA_FULL_RESPONSE");
+        var fixturePath = string.IsNullOrWhiteSpace(fullResponsePath)
+            ? Path.Combine(AppContext.BaseDirectory, "Fixtures", "tesla-locations-response.json")
+            : fullResponsePath;
+        var payload = File.ReadAllText(fixturePath);
 
         var stations = TeslaLocationsParser.Parse(payload);
 
-        var station = Assert.Single(stations);
-        Assert.Equal("101", station.ProviderId);
-        Assert.Equal("Ankara", station.Name);
-        Assert.Equal("Ankara, TR", station.Address);
-        Assert.Equal(39.9m, station.Latitude);
-        Assert.Equal(32.8m, station.Longitude);
+        Assert.Equal(34, stations.Count);
+        Assert.Contains(stations, station => station.ProviderId == "13179509");
+        Assert.Contains(stations, station => station.ProviderId == "13179821");
+        Assert.Contains(stations, station => station.ProviderId == "13189898");
+        Assert.DoesNotContain(stations, station => station.ProviderId == "test-georgia-outside-turkey");
+        Assert.DoesNotContain(stations, station => station.ProviderId == "test-coming-soon-turkey");
     }
 
     [Fact]
@@ -65,17 +42,31 @@ public sealed class TeslaSuperchargerIngestionTests
     {
         const string payload = """
             {
-              "locations": [{
-                "id": "site-1",
-                "type": "Supercharger",
-                "name": "Test",
-                "status": "OPENING_SOON",
-                "location": { "lat": 39.9, "lng": 32.8 }
-              }]
+              "data": {
+                "success": true,
+                "data": [{
+                  "uuid": "site-1",
+                  "supercharger_function": {
+                    "project_status": "Opening Soon",
+                    "site_status": "open"
+                  }
+                }]
+              }
             }
             """;
 
         Assert.Throws<InvalidDataException>(() => TeslaLocationsParser.Parse(payload));
+    }
+
+    [Fact]
+    public void Turkey_boundary_excludes_georgia_and_includes_anatolia_and_thrace()
+    {
+        Assert.True(TurkeyBoundary.Contains(41.066825, 29.017095));
+        Assert.True(TurkeyBoundary.Contains(41.2, 26.4));
+        Assert.False(TurkeyBoundary.Contains(41.715, 44.78));
+        Assert.False(TurkeyBoundary.Contains(37.98, 23.72));
+        Assert.False(TurkeyBoundary.Contains(40.988877, 27.577218));
+        Assert.True(TurkeyBoundary.Contains(40.988877, 27.577218, "Tekirdag, Turkiye"));
     }
 
     [Fact]
@@ -103,7 +94,7 @@ public sealed class TeslaSuperchargerIngestionTests
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(
-                    """{"results":[{"id":"site-1","type":"Supercharger","name":"Ankara","status":"OPEN","location":{"lat":39.9,"lng":32.8}}]}""")
+                    """{"data":{"success":true,"data":[{"uuid":"site-1","latitude":39.9,"longitude":32.8,"supercharger_function":{"actual_latitude":"39.9","actual_longitude":"32.8","project_status":"Open","site_status":"open","coming_soon_name":"Ankara"}}]}}""")
             };
         }))
         {

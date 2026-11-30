@@ -33,6 +33,8 @@ The API is available at `/health`; current active data is at `/api/superchargers
 
 The expected count is an operational sanity check only: all successfully parsed active locations are stored even when the count differs. HTTP errors, malformed JSON, unknown station/status records, and partial/invalid active records fail that sync without replacing the latest snapshot; failures are logged and retried after 6 hours. A valid response with zero active stations is stored as a zero-count snapshot.
 
+Tesla's `country=TR` request may still return global locations. A station is considered active only when its `supercharger_function.project_status` and `site_status` are both `Open`/`open`. Turkey membership is checked using the bundled Natural Earth 1:10m Turkey boundary geometry against each Supercharger's actual coordinates. A point up to 1 km outside that outline is accepted only when Tesla's location name explicitly ends in `TR`, `Turkey`, `Turkiye`, or `Türkiye`, to allow minor coordinate/boundary offsets without admitting nearby countries. A location with `show_on_find_us=0` is still included when its project and site statuses are open. The compact test fixture was derived from the supplied response; the full response is not stored in the repository.
+
 ## Secrets and deployment
 
 `appsettings.json` contains only non-sensitive defaults. Keep passwords and API credentials out of tracked files. Use .NET User Secrets for development; set `ConnectionStrings__Postgres` from the deployment platform's secret manager in production. Local `appsettings.*.json` overrides and `.env` files are ignored by Git.
@@ -45,4 +47,4 @@ The worker runs inside the API process. Deploy exactly one API instance unless a
 dotnet test AlongTheWay.sln
 ```
 
-Tests use fixture Tesla responses and fake HTTP/repository implementations; they do not call Tesla or require PostgreSQL.
+Tests use fixture Tesla responses and fake HTTP/repository implementations; they do not call Tesla or require PostgreSQL. The Turkey outline is from [Natural Earth](https://github.com/nvkelso/natural-earth-vector). To run the 34-station parser test against a locally saved full response without adding it to the repository, set `ALONGTHEWAY_TESLA_FULL_RESPONSE` to that file path before running the test suite.
