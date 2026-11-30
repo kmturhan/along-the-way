@@ -3,9 +3,14 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>c15c9b73-0c30-45be-a343-9b27808911d8</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Npgsql" Version="8.0.6" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <ProjectReference Include="..\AlongTheWay.Core\AlongTheWay.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Migrations\*.sql" />
   </ItemGroup>
 </Project>

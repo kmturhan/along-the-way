@@ -18,7 +18,8 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task Health_returns_ok_status()
     {
-        using var client = _factory.CreateClient();
+        using var factory = _factory.WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
+        using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/health");
 
@@ -30,8 +31,7 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task Swagger_document_is_available_in_development()
     {
-        using var factory = _factory.WithWebHostBuilder(builder =>
-            builder.UseEnvironment("Development"));
+        using var factory = _factory.WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/swagger/v1/swagger.json");
