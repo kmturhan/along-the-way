@@ -7,9 +7,21 @@ public static class TeslaLocationsParser
 {
     public static IReadOnlyList<Supercharger> Parse(string json)
     {
+        return ParseStations(json)
+            .Select(station => new Supercharger(
+                station.ExternalId,
+                station.DisplayName,
+                null,
+                station.Latitude,
+                station.Longitude))
+            .ToArray();
+    }
+
+    public static IReadOnlyList<StationRecord> ParseStations(string json)
+    {
         using var document = JsonDocument.Parse(json);
         var records = GetLocationRecords(document.RootElement);
-        var stations = new List<Supercharger>();
+        var stations = new List<StationRecord>();
         var providerIds = new HashSet<string>(StringComparer.Ordinal);
         var superchargerCount = 0;
 
@@ -53,12 +65,28 @@ public static class TeslaLocationsParser
                     $"Tesla's response contains duplicate Supercharger id '{providerId}'.");
             }
 
-            stations.Add(new Supercharger(
+            var externalIds = new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["tesla_uuid"] = providerId
+            };
+            var locationSlug = TryGetString(record, "location_url_slug");
+            if (!string.IsNullOrWhiteSpace(locationSlug))
+            {
+                externalIds["tesla_location_slug"] = locationSlug;
+            }
+
+            stations.Add(new StationRecord(
+                "tesla",
                 providerId,
-                name,
+                "Tesla",
+                null,
                 null,
                 coordinates.Latitude,
-                coordinates.Longitude));
+                coordinates.Longitude,
+                "Tesla Supercharger",
+                name,
+                externalIds,
+                record.GetRawText()));
         }
 
         if (superchargerCount == 0)

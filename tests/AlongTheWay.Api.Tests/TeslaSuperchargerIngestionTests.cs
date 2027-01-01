@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using AlongTheWay.Api.Persistence;
 using AlongTheWay.Api.Services;
 using AlongTheWay.Core.Superchargers;
@@ -9,17 +10,23 @@ namespace AlongTheWay.Api.Tests;
 public sealed class TeslaSuperchargerIngestionTests
 {
     [Fact]
-    public void Initial_database_migration_is_embedded_in_the_api()
+    public void Generic_migrations_are_embedded_in_the_api()
     {
         var resources = typeof(DatabaseMigrationService).Assembly.GetManifestResourceNames();
 
         Assert.Contains(
             "AlongTheWay.Api.Persistence.Migrations.001_initial_superchargers.sql",
             resources);
+        Assert.Contains(
+            "AlongTheWay.Api.Persistence.Migrations.002_generic_station_ingestion.sql",
+            resources);
+        Assert.Contains(
+            "AlongTheWay.Api.Persistence.Migrations.003_station_source_status.sql",
+            resources);
     }
 
     [Fact]
-    public void Parser_returns_all_34_active_Turkey_superchargers_and_excludes_other_countries()
+    public void Parser_returns_all_active_Turkey_stations_with_provider_metadata()
     {
         var fullResponsePath = Environment.GetEnvironmentVariable("ALONGTHEWAY_TESLA_FULL_RESPONSE");
         var fixturePath = string.IsNullOrWhiteSpace(fullResponsePath)
@@ -27,14 +34,23 @@ public sealed class TeslaSuperchargerIngestionTests
             : fullResponsePath;
         var payload = File.ReadAllText(fixturePath);
 
-        var stations = TeslaLocationsParser.Parse(payload);
+        var stations = TeslaLocationsParser.ParseStations(payload);
 
         Assert.Equal(34, stations.Count);
-        Assert.Contains(stations, station => station.ProviderId == "13179509");
-        Assert.Contains(stations, station => station.ProviderId == "13179821");
-        Assert.Contains(stations, station => station.ProviderId == "13189898");
-        Assert.DoesNotContain(stations, station => station.ProviderId == "test-georgia-outside-turkey");
-        Assert.DoesNotContain(stations, station => station.ProviderId == "test-coming-soon-turkey");
+        var station = Assert.Single(stations, value => value.ExternalId == "13179509");
+        Assert.Equal("tesla", station.SourceId);
+        Assert.Equal("Tesla", station.OperatorName);
+        Assert.Equal("Tesla Supercharger", station.ProviderName);
+        Assert.Null(station.City);
+        Assert.Null(station.District);
+        Assert.Equal("13179509", station.ExternalIds["tesla_uuid"]);
+        using var metadata = JsonDocument.Parse(station.ProviderMetadataJson);
+        Assert.Equal("open", metadata.RootElement
+            .GetProperty("supercharger_function")
+            .GetProperty("site_status")
+            .GetString());
+        Assert.DoesNotContain(stations, value => value.ExternalId == "test-georgia-outside-turkey");
+        Assert.DoesNotContain(stations, value => value.ExternalId == "test-coming-soon-turkey");
     }
 
     [Fact]
@@ -55,7 +71,7 @@ public sealed class TeslaSuperchargerIngestionTests
             }
             """;
 
-        Assert.Throws<InvalidDataException>(() => TeslaLocationsParser.Parse(payload));
+        Assert.Throws<InvalidDataException>(() => TeslaLocationsParser.ParseStations(payload));
     }
 
     [Fact]
@@ -81,10 +97,11 @@ public sealed class TeslaSuperchargerIngestionTests
             () => source.FetchActiveAsync(CancellationToken.None));
 
         Assert.Equal(HttpStatusCode.Forbidden, error.StatusCode);
+        Assert.Equal("tesla", source.SourceId);
     }
 
     [Fact]
-    public async Task Client_requests_the_configured_Turkey_supercharger_endpoint()
+    public async Task Client_requests_Tesla_endpoint_and_normalizes_the_record()
     {
         using var client = new HttpClient(new StubHttpMessageHandler(request =>
         {
@@ -94,7 +111,7 @@ public sealed class TeslaSuperchargerIngestionTests
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(
-                    """{"data":{"success":true,"data":[{"uuid":"site-1","latitude":39.9,"longitude":32.8,"supercharger_function":{"actual_latitude":"39.9","actual_longitude":"32.8","project_status":"Open","site_status":"open","coming_soon_name":"Ankara"}}]}}""")
+                    """{"data":{"success":true,"data":[{"uuid":"site-1","latitude":39.9,"longitude":32.8,"location_url_slug":"ankara-1","supercharger_function":{"actual_latitude":"39.9","actual_longitude":"32.8","project_status":"Open","site_status":"open","coming_soon_name":"Ankara"}}]}}""")
             };
         }))
         {
@@ -102,59 +119,125 @@ public sealed class TeslaSuperchargerIngestionTests
         };
         var source = new TeslaSuperchargerClient(client);
 
-        var stations = await source.FetchActiveAsync(CancellationToken.None);
+        var station = Assert.Single(await source.FetchActiveAsync(CancellationToken.None));
 
-        Assert.Equal("site-1", Assert.Single(stations).ProviderId);
+        Assert.Equal("site-1", station.ExternalId);
+        Assert.Equal("Ankara", station.DisplayName);
+        Assert.Equal("ankara-1", station.ExternalIds["tesla_location_slug"]);
+        Assert.Equal(39.9m, station.Latitude);
     }
 
     [Fact]
-    public async Task Ingestion_persists_all_parsed_stations_when_expected_count_differs()
+    public async Task Ingestion_persists_all_records_when_expected_count_differs()
     {
         var stations = new[]
         {
-            new Supercharger("site-1", "Ankara", null, 39.9m, 32.8m),
-            new Supercharger("site-2", "Istanbul", null, 41.0m, 29.0m)
+            CreateStation("site-1", "Ankara"),
+            CreateStation("site-2", "Istanbul")
         };
-        var source = new StubSuperchargerSource(stations);
-        var repository = new StubSuperchargerRepository();
-        var ingestion = new SuperchargerIngestionService(source, repository);
+        var source = new StubStationSource(stations);
+        var repository = new StubStationRepository();
+        var ingestion = new StationIngestionService(source, repository);
         var fetchedAt = DateTimeOffset.Parse("2026-11-30T00:00:00Z");
 
         var result = await ingestion.RunAsync(34, fetchedAt, CancellationToken.None);
 
         Assert.False(result.MatchesExpectedCount);
-        Assert.Equal(2, result.Snapshot.StationCount);
+        Assert.Equal("tesla", repository.SavedSourceId);
         Assert.Equal(stations, repository.SavedStations);
         Assert.Equal(fetchedAt, repository.SavedAt);
     }
 
-    private sealed class StubSuperchargerSource(IReadOnlyList<Supercharger> stations) : ISuperchargerSource
+    [Fact]
+    public async Task Failed_source_fetch_does_not_write_a_new_snapshot()
     {
-        public Task<IReadOnlyList<Supercharger>> FetchActiveAsync(CancellationToken cancellationToken) =>
+        var repository = new StubStationRepository();
+        var source = new FailingStationSource();
+        var ingestion = new StationIngestionService(source, repository);
+
+        await Assert.ThrowsAsync<HttpRequestException>(
+            () => ingestion.RunAsync(34, DateTimeOffset.UtcNow, CancellationToken.None));
+
+        Assert.Null(repository.SavedStations);
+    }
+
+    private static StationRecord CreateStation(string id, string name) =>
+        new(
+            "tesla",
+            id,
+            "Tesla",
+            null,
+            null,
+            39.9m,
+            32.8m,
+            "Tesla Supercharger",
+            name,
+            new Dictionary<string, string?> { ["tesla_uuid"] = id },
+            """{"site_status":"open"}""");
+
+    private sealed class StubStationSource(IReadOnlyList<StationRecord> stations) : IStationSource
+    {
+        public string SourceId => "tesla";
+
+        public Task<IReadOnlyList<StationRecord>> FetchActiveAsync(CancellationToken cancellationToken) =>
             Task.FromResult(stations);
     }
 
-    private sealed class StubSuperchargerRepository : ISuperchargerRepository
+    private sealed class StubStationRepository : IStationRepository
     {
-        public IReadOnlyList<Supercharger>? SavedStations { get; private set; }
+        public string? SavedSourceId { get; private set; }
+        public IReadOnlyList<StationRecord>? SavedStations { get; private set; }
         public DateTimeOffset? SavedAt { get; private set; }
 
-        public Task<SuperchargerSnapshot> SaveSnapshotAsync(
-            IReadOnlyList<Supercharger> stations,
+        public Task<StationSnapshot> SaveSnapshotAsync(
+            string sourceId,
+            IReadOnlyList<StationRecord> stations,
             DateTimeOffset fetchedAtUtc,
             CancellationToken cancellationToken)
         {
+            SavedSourceId = sourceId;
             SavedStations = stations;
             SavedAt = fetchedAtUtc;
-            return Task.FromResult(new SuperchargerSnapshot(
+            return Task.FromResult(new StationSnapshot(
+                sourceId,
                 Guid.NewGuid(),
                 fetchedAtUtc,
                 stations.Count,
                 stations));
         }
 
-        public Task<SuperchargerSnapshot?> GetLatestSnapshotAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<SuperchargerSnapshot?>(null);
+        public Task<StationSnapshot?> GetLatestSnapshotAsync(
+            string sourceId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<StationSnapshot?>(null);
+
+        public Task RecordSourceAttemptAsync(
+            string sourceId,
+            DateTimeOffset attemptedAtUtc,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task RecordSourceFailureAsync(
+            string sourceId,
+            DateTimeOffset attemptedAtUtc,
+            string errorType,
+            int? httpStatusCode,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task<StationSourceStatus?> GetSourceStatusAsync(
+            string sourceId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<StationSourceStatus?>(null);
+    }
+
+    private sealed class FailingStationSource : IStationSource
+    {
+        public string SourceId => "tesla";
+
+        public Task<IReadOnlyList<StationRecord>> FetchActiveAsync(CancellationToken cancellationToken) =>
+            Task.FromException<IReadOnlyList<StationRecord>>(
+                new HttpRequestException("Upstream request failed.", null, HttpStatusCode.Forbidden));
     }
 
     private sealed class StubHttpMessageHandler(
